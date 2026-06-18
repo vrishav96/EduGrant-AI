@@ -1,7 +1,52 @@
-# 🎓 EduGrant – AI Scholarship Matching Platform
+# 🎓 EduGrant – AI-Powered Scholarship Matching Platform
 
-A full-stack scholarship matching web application built with Python + Flask,
-Scikit-learn ML, SQLite, Pandas, NumPy, HTML5/CSS3/JavaScript.
+EduGrant is a full-stack web application that helps Indian students discover scholarships they're actually eligible for. It uses a Scikit-learn machine learning model to score every scholarship against a student's profile, and includes a Claude-powered AI Advisor chatbot to guide students through the application process.
+
+---
+
+## ✨ Features
+
+- **AI-powered eligibility matching** – every scholarship is scored 0–100% against the student's profile using a trained ML model
+- **Smart dashboard** – at-a-glance stats: AI matches, top award value, applications submitted, and profile completion
+- **Browse 120+ real scholarships** – filter by Central Govt, State Govt, Private/NGO, and Girls Only categories, with a live eligibility breakdown for each
+- **AI Scholarship Advisor** – a chat assistant (powered by Claude) that knows the student's profile and matches, and can answer questions about how to apply, required documents, and deadlines
+- **Application & saved-scholarship tracking**
+- **Detailed student profile** – personal, academic, and category information that drives the matching engine
+- **News & updates feed** for scholarship announcements
+
+---
+
+## 🖼 Interface Preview
+
+### Login
+Secure email/password authentication with an option for Google sign-in.
+
+![Login screen](screenshots/login.png)
+
+### Dashboard
+A quick overview of AI matches, top award value, submitted applications, and profile completeness, alongside the top eligible scholarships.
+
+![Dashboard](screenshots/dashboard.png)
+
+### Browse Scholarships
+All 120 scholarships with category filters and a live eligibility breakdown (category, income, academic, and overall match) for each one.
+
+![Browse Scholarships](screenshots/browse-scholarships.png)
+
+### AI Scholarship Matches
+A full ranked list of eligible, partially eligible, and ineligible scholarships with match percentages and the reasoning behind each score.
+
+![AI Matches](screenshots/ai-matches.png)
+
+### AI Scholarship Advisor
+A Claude-powered chat assistant that already knows the student's profile and can answer questions about applying, documents, and deadlines.
+
+![AI Advisor](screenshots/ai-advisor.png)
+
+### My Profile
+Personal, academic, and category details that power the AI matching engine, with a live profile-completion tracker.
+
+![Profile](screenshots/profile.png)
 
 ---
 
@@ -14,6 +59,7 @@ Scikit-learn ML, SQLite, Pandas, NumPy, HTML5/CSS3/JavaScript.
 | Database | SQLite (via Python sqlite3) |
 | Data Processing | Pandas, NumPy |
 | AI / ML | Scikit-learn – Logistic Regression |
+| AI Advisor | Claude AI |
 | Dev Tools | VS Code, GitHub |
 
 ---
@@ -43,13 +89,16 @@ http://127.0.0.1:5000
 edugrant/
 ├── app.py                  # Main Flask application
 ├── database.py             # SQLite DB setup & all CRUD helpers
+├── news_fetcher.py         # Fetches scholarship news/updates
+├── news_scheduler.py       # Schedules periodic news refreshes
 ├── requirements.txt        # Python dependencies
 ├── data/
-│   ├── scholarships.csv    # 85 scholarship dataset
+│   ├── scholarships.csv    # Scholarship dataset
 │   └── edugrant.db         # SQLite database (auto-created)
 ├── models/
 │   ├── matcher.py          # Scikit-learn ML matching engine
 │   └── model.pkl           # Trained Logistic Regression model (auto-created)
+├── screenshots/            # Interface preview images used in this README
 └── templates/
     ├── base.html           # Sidebar layout, CSS, shared JS
     ├── auth.html           # Login + Register pages
@@ -60,6 +109,8 @@ edugrant/
     ├── applications.html   # Application tracker
     ├── saved.html          # Saved scholarships
     ├── notifications.html  # Notification centre
+    ├── advisor.html        # AI Scholarship Advisor chat
+    ├── news.html           # News & updates feed
     └── profile.html        # Student profile form
 ```
 
@@ -97,10 +148,10 @@ edugrant/
 
 ## 📊 Dataset
 
-85 real Indian scholarships across:
+120 real Indian scholarships across:
 - Central Government (NSP, AICTE, INSPIRE, KVPY, CSIR, PMSSS, etc.)
 - State Government (Maharashtra, Karnataka, UP, Tamil Nadu, etc.)
-- Private / Corporate (HDFC, Tata, Reliance, Google, Microsoft, etc.)
+- Private / Corporate (HDFC, Tata, Reliance, Google, Microsoft, Adobe, etc.)
 - NGO / International (Fulbright, British Council, Aga Khan, etc.)
 
 ---
