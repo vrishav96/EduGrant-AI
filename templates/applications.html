@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}My Applications{% endblock %}
+{% block page_title %}My Applications{% endblock %}
+{% block content %}
+
+<div class="section-header">
+  <div>
+    <div class="section-title">📋 Application Tracker</div>
+    <div style="font-size:12px;color:var(--text3);margin-top:2px">{{ applications|length }} application{{ 's' if applications|length != 1 }}</div>
+  </div>
+  <a href="/scholarships" class="btn btn-primary btn-sm">+ Find More</a>
+</div>
+
+{% if not applications %}
+<div class="empty-state">
+  <div class="emoji">📋</div>
+  <div class="title">No applications yet</div>
+  <div class="sub">Browse scholarships, visit their official portals, and track your applications here.</div>
+  <a href="/scholarships" class="btn btn-primary btn-sm" style="margin-top:14px">Browse Scholarships →</a>
+</div>
+{% else %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Scholarship</th>
+        <th>Provider</th>
+        <th>Applied On</th>
+        <th>Amount</th>
+        <th>Status</th>
+        <th>Portal</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in applications %}
+      {% set s = a.scholarship %}
+      <tr id="app-row-{{ s.id }}">
+        <td class="td-name" style="cursor:pointer" onclick="location.href='/scholarship/{{ s.id }}'">
+          {{ s.icon }} {{ s.name[:35] }}{% if s.name|length > 35 %}…{% endif %}
+        </td>
+        <td>{{ s.provider[:30] }}{% if s.provider|length > 30 %}…{% endif %}</td>
+        <td>{{ a.applied_on[:10] }}</td>
+        <td style="color:var(--green);font-weight:600">
+          ₹{{ "{:,}".format(s.amount|int) }}/yr
+        </td>
+        <td>
+          <select onchange="updateStatus({{ s.id }},this)"
+            style="background:var(--surface2);border:1px solid var(--border2);color:var(--text);
+            font-size:11px;padding:4px 8px;border-radius:6px;outline:none;cursor:pointer;
+            font-family:'DM Sans',sans-serif">
+            <option value="Submitted" {{ 'selected' if a.status=='Submitted' }}>📤 Submitted</option>
+            <option value="Under Review" {{ 'selected' if a.status=='Under Review' }}>🔍 Under Review</option>
+            <option value="Accepted" {{ 'selected' if a.status=='Accepted' }}>✅ Accepted</option>
+            <option value="Rejected" {{ 'selected' if a.status=='Rejected' }}>❌ Rejected</option>
+          </select>
+        </td>
+        <td>
+          <a href="{{ s.official_link }}" target="_blank"
+            style="color:var(--accent);font-size:11px;padding:4px 8px;border:1px solid rgba(79,142,247,0.25);
+            border-radius:5px;white-space:nowrap;text-decoration:none;transition:background .15s"
+            onmouseover="this.style.background='rgba(79,142,247,0.08)'"
+            onmouseout="this.style.background='transparent'">
+            🔗 Portal ↗
+          </a>
+        </td>
+        <td>
+          <button onclick="removeApp({{ s.id }},'app-row-{{ s.id }}')"
+            title="Remove application"
+            style="background:rgba(247,80,80,0.08);border:1px solid rgba(247,80,80,0.2);
+            color:var(--red);width:30px;height:30px;border-radius:7px;cursor:pointer;
+            font-size:14px;display:inline-flex;align-items:center;justify-content:center"
+            onmouseover="this.style.background='rgba(247,80,80,0.18)'"
+            onmouseout="this.style.background='rgba(247,80,80,0.08)'">🗑</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Stats Summary -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px">
+  {% set submitted = applications|selectattr('status','eq','Submitted')|list|length %}
+  {% set reviewing = applications|selectattr('status','eq','Under Review')|list|length %}
+  {% set accepted = applications|selectattr('status','eq','Accepted')|list|length %}
+  {% set rejected = applications|selectattr('status','eq','Rejected')|list|length %}
+  <div class="stat-card blue" style="padding:14px">
+    <div class="stat-label">Submitted</div>
+    <div class="stat-value blue" style="font-size:22px">{{ submitted }}</div>
+  </div>
+  <div class="stat-card amber" style="padding:14px">
+    <div class="stat-label">Under Review</div>
+    <div class="stat-value amber" style="font-size:22px">{{ reviewing }}</div>
+  </div>
+  <div class="stat-card green" style="padding:14px">
+    <div class="stat-label">Accepted</div>
+    <div class="stat-value green" style="font-size:22px">{{ accepted }}</div>
+  </div>
+  <div class="stat-card" style="padding:14px;--val-color:var(--red)">
+    <div class="stat-label">Rejected</div>
+    <div class="stat-value" style="font-size:22px;color:var(--red)">{{ rejected }}</div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+{% block scripts %}
+<script>
+async function updateStatus(schId, sel){
+  await fetch('/api/update-status',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({scholarship_id:schId, status:sel.value})
+  });
+  showToast('Status updated to ' + sel.value);
+}
+</script>
+{% endblock %}

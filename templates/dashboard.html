@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+
+<!-- Stats Row -->
+<div class="stat-grid">
+  <div class="stat-card blue">
+    <div class="stat-label">AI Matches</div>
+    <div class="stat-value blue">{{ top_matches|length if top_matches else 0 }}</div>
+    <div class="stat-sub">Scholarships matched</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Top Award Value</div>
+    <div class="stat-value green">
+      {% if top_amount >= 100000 %}₹{{ "%.1f"|format(top_amount/100000) }}L
+      {% elif top_amount > 0 %}₹{{ (top_amount//1000) }}K
+      {% else %}₹0{% endif %}
+    </div>
+    <div class="stat-sub">Highest eligible award</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-label">Applications</div>
+    <div class="stat-value amber" id="apps-count">{{ apps|length }}</div>
+    <div class="stat-sub">Submitted so far</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-label">Profile Complete</div>
+    <div class="stat-value purple">{{ completion }}%</div>
+    <div class="stat-sub">
+      {% if completion < 50 %}Add more details
+      {% elif completion < 80 %}Almost there!
+      {% else %}Great profile!{% endif %}
+    </div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 320px;gap:18px">
+
+  <!-- Left: Top Matches + Run AI -->
+  <div>
+    <div class="section-header">
+      <div class="section-title">🤖 AI Match Results</div>
+      <button class="btn btn-primary btn-sm" id="run-btn" onclick="runMatch()">Run AI Match</button>
+    </div>
+
+    {% if not top_matches %}
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px;text-align:center">
+      <div style="font-size:32px;margin-bottom:10px">🤖</div>
+      <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:600;margin-bottom:6px">No matches yet</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:16px">
+        {% if completion < 40 %}Complete your profile first, then run AI Match{% else %}Click "Run AI Match" to find your scholarships{% endif %}
+      </div>
+      {% if completion < 40 %}
+      <a href="/profile" class="btn btn-outline btn-sm">Complete Profile →</a>
+      {% else %}
+      <button class="btn btn-primary btn-sm" onclick="runMatch()">Run AI Match →</button>
+      {% endif %}
+    </div>
+    {% else %}
+    {% for m in top_matches %}
+    {% set sch = scholarships_df[scholarships_df['id']==m.scholarship_id] %}
+    {% if not sch.empty %}
+    {% set s = sch.iloc[0] %}
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;
+      margin-bottom:10px;overflow:hidden;transition:all .2s;">
+      <div style="padding:14px 16px;display:flex;align-items:flex-start;gap:12px">
+        <div style="width:40px;height:40px;border-radius:10px;display:flex;align-items:center;
+          justify-content:center;font-size:20px;flex-shrink:0;
+          background:{{ 'rgba(34,211,165,0.1)' if s['provider_type']=='govt' else 'rgba(79,142,247,0.1)' if s['provider_type']=='state' else 'rgba(124,92,252,0.1)' }}">
+          {{ s['icon'] }}
+        </div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+            <span style="padding:2px 7px;border-radius:6px;font-size:9px;font-weight:700;letter-spacing:.3px;
+              background:{{ 'rgba(34,211,165,.15)' if m.status=='eligible' else 'rgba(245,166,35,.15)' if m.status=='partial' else 'rgba(247,80,80,.15)' }};
+              color:{{ 'var(--green)' if m.status=='eligible' else 'var(--amber)' if m.status=='partial' else 'var(--red)' }}">
+              {{ 'ELIGIBLE' if m.status=='eligible' else 'PARTIAL' if m.status=='partial' else 'NOT ELIGIBLE' }}
+            </span>
+          </div>
+          <div style="font-size:13px;font-weight:600;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s['name'] }}</div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:6px">{{ s['provider'][:40] }}</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:12px;font-weight:700;color:var(--accent2)">₹{{ "{:,}".format(s['amount']|int) }}/yr</span>
+            <span style="font-size:11px;color:var(--text3)">📅 {{ s['deadline'] }}</span>
+          </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-size:16px;font-weight:800;font-family:'Syne',sans-serif;
+            color:{{ 'var(--green)' if m.score>=75 else 'var(--amber)' if m.score>=45 else 'var(--red)' }}">{{ m.score }}%</div>
+          <div style="height:4px;width:70px;background:var(--surface2);border-radius:2px;overflow:hidden;margin:4px 0">
+            <div style="height:100%;width:{{ m.score }}%;border-radius:2px;
+              background:{{ 'var(--green)' if m.score>=75 else 'var(--amber)' if m.score>=45 else 'var(--red)' }}"></div>
+          </div>
+          <a href="/scholarship/{{ s['id'] }}" style="font-size:11px;color:var(--accent)">View →</a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+    <a href="/matches" class="btn btn-outline btn-sm" style="margin-top:8px">View All Matches →</a>
+    {% endif %}
+  </div>
+
+  <!-- Right: Profile Card + Quick Links -->
+  <div>
+    <!-- Profile Completion -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px">
+      <div class="section-title" style="margin-bottom:14px">👤 Your Profile</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
+        <div class="avatar" style="width:48px;height:48px;font-size:20px">
+          {{ user.name[0].upper() }}
+        </div>
+        <div>
+          <div style="font-weight:600;font-size:14px">{{ user.name }}</div>
+          <div style="font-size:11px;color:var(--text3)">{{ user.email }}</div>
+          {% if profile.education_level %}
+          <div style="font-size:11px;color:var(--accent);margin-top:2px">{{ profile.education_level }}</div>
+          {% endif %}
+        </div>
+      </div>
+      <!-- Progress Bar -->
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:6px">
+        <span>Profile Completion</span><span>{{ completion }}%</span>
+      </div>
+      <div style="height:6px;background:var(--surface2);border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:{{ completion }}%;background:linear-gradient(90deg,#4f8ef7,#7c5cfc);border-radius:3px;transition:width .5s"></div>
+      </div>
+      {% if completion < 100 %}
+      <a href="/profile" class="btn btn-outline btn-sm" style="margin-top:12px;width:100%;justify-content:center">Complete Profile →</a>
+      {% endif %}
+    </div>
+
+    <!-- Quick Links -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px">
+      <div class="section-title" style="margin-bottom:12px">⚡ Quick Actions</div>
+      <a href="/scholarships" class="btn btn-outline" style="width:100%;justify-content:center;margin-bottom:8px">🎓 Browse 120 Scholarships</a>
+      <a href="/applications" class="btn btn-outline" style="width:100%;justify-content:center;margin-bottom:8px">📋 My Applications ({{ apps|length }})</a>
+      <a href="/saved" class="btn btn-outline" style="width:100%;justify-content:center">♥ Saved ({{ saved|length }})</a>
+    </div>
+  </div>
+
+</div>
+
+<!-- AI Loading Overlay -->
+<div class="modal-overlay" id="ai-loading">
+  <div class="modal" style="max-width:340px;text-align:center">
+    <div style="font-size:40px;margin-bottom:14px">🤖</div>
+    <div class="modal-title" style="text-align:center">Running AI Match</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:18px">
+      Analysing your profile against 85 scholarships using Logistic Regression…
+    </p>
+    <div style="height:4px;background:var(--surface2);border-radius:2px;overflow:hidden">
+      <div id="ai-progress" style="height:100%;width:0;background:linear-gradient(90deg,#4f8ef7,#7c5cfc);border-radius:2px;transition:width .4s"></div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+async function runMatch(){
+  const btn = document.getElementById('run-btn');
+  const overlay = document.getElementById('ai-loading');
+  const bar = document.getElementById('ai-progress');
+  btn.disabled = true;
+  overlay.classList.add('open');
+  // Animate bar
+  let pct = 0;
+  const interval = setInterval(()=>{
+    pct = Math.min(pct + Math.random()*12, 90);
+    bar.style.width = pct + '%';
+  }, 300);
+  try {
+    const res = await fetch('/run-match', {method:'POST'});
+    const data = await res.json();
+    clearInterval(interval);
+    bar.style.width = '100%';
+    await new Promise(r=>setTimeout(r,500));
+    overlay.classList.remove('open');
+    if(data.success){
+      showToast('✓ Match complete! Refreshing...');
+      setTimeout(()=>location.reload(), 1000);
+    } else {
+      showToast('⚠ ' + (data.error || 'Please complete your profile first.'));
+      btn.disabled = false;
+    }
+  } catch(e){
+    clearInterval(interval);
+    overlay.classList.remove('open');
+    showToast('Error running match. Please try again.');
+    btn.disabled = false;
+  }
+}
+</script>
+{% endblock %}

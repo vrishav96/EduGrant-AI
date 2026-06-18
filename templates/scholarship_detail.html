@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}{{ sch.name[:40] }}{% endblock %}
+{% block page_title %}Scholarship Detail{% endblock %}
+{% block content %}
+
+<style>
+.detail-hero{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:24px;margin-bottom:16px;overflow:hidden;position:relative;}
+.detail-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;
+  border-radius:50%;opacity:.04;background:var(--accent2);}
+.hero-icon{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;
+  justify-content:center;font-size:28px;flex-shrink:0;}
+.hero-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;
+  margin-bottom:4px;line-height:1.3;}
+.hero-provider{font-size:12px;color:var(--text3);margin-bottom:10px;}
+.hbadge{padding:4px 11px;border-radius:8px;font-size:11px;font-weight:600;display:inline-block;}
+.hbadge-eligible{background:rgba(34,211,165,.15);color:var(--green);}
+.hbadge-partial{background:rgba(245,166,35,.15);color:var(--amber);}
+.hbadge-not{background:rgba(247,80,80,.15);color:var(--red);}
+.hbadge-govt{background:rgba(34,211,165,.1);color:var(--green);}
+.hbadge-state{background:rgba(79,142,247,.1);color:var(--accent);}
+.hbadge-private{background:rgba(124,92,252,.1);color:var(--accent2);}
+.hbadge-girls{background:rgba(245,166,35,.1);color:var(--amber);}
+.hbadge-entrance{background:rgba(245,166,35,.1);color:var(--amber);}
+.hero-amount{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--accent2);}
+.hero-desc{font-size:13px;color:var(--text2);line-height:1.75;padding-top:16px;
+  border-top:1px solid var(--border);}
+
+.section-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  overflow:hidden;margin-bottom:14px;}
+.section-head{padding:14px 20px;background:var(--surface2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;}
+.section-head-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;}
+.elig-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);}
+.elig-cell{padding:13px 18px;background:var(--surface);display:flex;flex-direction:column;gap:3px;}
+.elig-key{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;font-weight:600;}
+.elig-val{font-size:13px;color:var(--text);font-weight:500;}
+.doc-grid{display:flex;flex-wrap:wrap;gap:8px;padding:16px 20px;}
+.doc-chip{display:flex;align-items:center;gap:5px;padding:6px 12px;
+  background:var(--surface2);border:1px solid var(--border2);border-radius:20px;
+  font-size:11px;color:var(--text2);}
+
+.score-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:20px;margin-bottom:14px;}
+.score-num{font-family:'Syne',sans-serif;font-size:52px;font-weight:800;line-height:1;text-align:center;}
+.score-track{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;margin:14px 0 12px;}
+.score-fill{height:100%;border-radius:4px;transition:width .6s ease;}
+.bd-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.bd-lbl{font-size:11px;color:var(--text2);width:72px;flex-shrink:0;}
+.bd-track{flex:1;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.bd-fill{height:100%;border-radius:3px;}
+.bd-pct{font-size:11px;font-weight:600;width:32px;text-align:right;}
+.reason-box{margin-top:12px;padding:10px 13px;border-radius:10px;font-size:11px;
+  color:var(--text2);line-height:1.65;border-left:3px solid;}
+.reason-eligible{background:rgba(34,211,165,.06);border-color:var(--green);}
+.reason-partial{background:rgba(245,166,35,.06);border-color:var(--amber);}
+.reason-not{background:rgba(247,80,80,.06);border-color:var(--red);}
+
+.action-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:18px;margin-bottom:12px;}
+.action-apply{width:100%;padding:12px;border-radius:11px;border:none;cursor:pointer;
+  font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif;
+  background:linear-gradient(135deg,#7c5cfc,#4f8ef7);color:#fff;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  margin-bottom:10px;transition:all .15s;text-decoration:none;}
+.action-apply:hover{opacity:.9;transform:translateY(-1px);}
+.action-apply.applied{background:linear-gradient(135deg,#22d3a5,#4ade80);}
+.action-save{width:100%;padding:10px;border-radius:11px;border:1px solid var(--border2);
+  background:var(--surface2);color:var(--text2);font-size:13px;font-weight:500;
+  cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;
+  justify-content:center;gap:6px;transition:all .15s;}
+.action-save:hover{border-color:var(--red);}
+.action-save.saved{background:rgba(247,80,80,.1);border-color:var(--red);color:var(--red);}
+.confirm-box{display:none;background:rgba(34,211,165,.07);border:1px solid rgba(34,211,165,.2);
+  border-radius:10px;padding:14px;text-align:center;margin-bottom:10px;}
+.cbtn-yes{padding:7px 16px;border-radius:8px;border:none;cursor:pointer;font-size:12px;
+  font-weight:600;font-family:'DM Sans',sans-serif;background:var(--green);color:#fff;}
+.cbtn-no{padding:7px 16px;border-radius:8px;border:1px solid var(--border2);cursor:pointer;
+  font-size:12px;font-family:'DM Sans',sans-serif;background:transparent;color:var(--text2);}
+.back-btn{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px;
+  border-radius:10px;border:1px solid var(--border2);font-size:12px;color:var(--text2);
+  font-family:'DM Sans',sans-serif;background:var(--surface);width:100%;
+  cursor:pointer;transition:all .15s;text-decoration:none;}
+.back-btn:hover{border-color:var(--accent);color:var(--accent);}
+</style>
+
+<div style="display:grid;grid-template-columns:1fr 300px;gap:18px;align-items:start">
+
+  <!-- LEFT -->
+  <div>
+    <!-- Hero -->
+    <div class="detail-hero">
+      <div style="display:flex;align-items:flex-start;gap:16px;margin-bottom:16px">
+        <div class="hero-icon" style="background:{{ 'rgba(34,211,165,0.12)' if sch.provider_type=='govt' else 'rgba(79,142,247,0.12)' if sch.provider_type=='state' else 'rgba(124,92,252,0.12)' }}">
+          {{ sch.icon }}
+        </div>
+        <div style="flex:1">
+          <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:8px">
+            {% if match_info %}
+            <span class="hbadge {{ 'hbadge-eligible' if match_info.status=='eligible' else 'hbadge-partial' if match_info.status=='partial' else 'hbadge-not' }}">
+              {{ '✓ ELIGIBLE' if match_info.status=='eligible' else '~ PARTIAL' if match_info.status=='partial' else '✗ NOT ELIGIBLE' }}
+            </span>
+            {% endif %}
+            <span class="hbadge {{ 'hbadge-govt' if sch.provider_type=='govt' else 'hbadge-state' if sch.provider_type=='state' else 'hbadge-private' }}">
+              {{ 'Central Govt' if sch.provider_type=='govt' else 'State Govt' if sch.provider_type=='state' else 'Private / NGO' }}
+            </span>
+            {% if sch.girls_only|int == 1 %}<span class="hbadge hbadge-girls">👩 Girls Only</span>{% endif %}
+            {% if sch.entrance_required|int == 1 %}<span class="hbadge hbadge-entrance">📝 Entrance Req.</span>{% endif %}
+          </div>
+          <div class="hero-title">{{ sch.name }}</div>
+          <div class="hero-provider">{{ sch.provider }}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <span class="hero-amount">₹{{ "{:,}".format(sch.amount|int) }}/yr</span>
+            <span style="font-size:12px;color:var(--text3)">📅 {{ sch.deadline }}</span>
+            {% if sch.income_limit|int > 0 %}
+            <span style="font-size:12px;color:var(--text3)">Income &lt;₹{{ "{:,}".format(sch.income_limit|int) }}</span>
+            {% else %}
+            <span style="font-size:12px;color:var(--green)">No income limit</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="hero-desc">{{ sch.description }}</div>
+    </div>
+
+    <!-- Eligibility -->
+    <div class="section-card">
+      <div class="section-head"><span>📋</span><span class="section-head-title">Eligibility Criteria</span></div>
+      <div class="elig-grid">
+        <div class="elig-cell"><span class="elig-key">Eligible Categories</span><span class="elig-val">{{ sch.category.replace('|', ', ') }}</span></div>
+        <div class="elig-cell"><span class="elig-key">Education Level</span><span class="elig-val">{{ sch.level.replace('|', ', ') }}</span></div>
+        <div class="elig-cell"><span class="elig-key">Income Limit</span><span class="elig-val">{{ 'No income limit' if sch.income_limit|int == 0 else 'Below ₹' + "{:,}".format(sch.income_limit|int) }}</span></div>
+        <div class="elig-cell"><span class="elig-key">Field of Study</span><span class="elig-val">{{ sch.field }}</span></div>
+        <div class="elig-cell"><span class="elig-key">State Scope</span><span class="elig-val">{{ sch.state_scope }}</span></div>
+        <div class="elig-cell"><span class="elig-key">Girls Only</span><span class="elig-val">{{ 'Yes — Girls only' if sch.girls_only|int == 1 else 'No — All genders' }}</span></div>
+        <div class="elig-cell"><span class="elig-key">Renewal</span><span class="elig-val">{{ sch.renewal }}</span></div>
+        <div class="elig-cell"><span class="elig-key">Entrance Required</span><span class="elig-val">{{ 'Yes' if sch.entrance_required|int == 1 else 'No' }}</span></div>
+        <div class="elig-cell" style="grid-column:1/-1">
+          <span class="elig-key">Official Website</span>
+          <a href="{{ sch.official_link }}" target="_blank" style="color:var(--accent);font-size:13px;font-weight:500">
+            🔗 {{ sch.official_link.replace('https://','').replace('http://','').split('/')[0] }} ↗
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Documents -->
+    <div class="section-card">
+      <div class="section-head"><span>📄</span><span class="section-head-title">Required Documents</span></div>
+      <div class="doc-grid">
+        {% for doc in sch.docs.split('|') %}
+        <span class="doc-chip">📎 {{ doc.strip() }}</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div style="position:sticky;top:70px">
+
+    {% if match_info %}
+    <div class="score-card">
+      <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:14px">🤖 Your Match Score</div>
+      <div class="score-num" style="color:{{ 'var(--green)' if match_info.score>=75 else 'var(--amber)' if match_info.score>=45 else 'var(--red)' }}">
+        {{ match_info.score }}%
+      </div>
+      <div style="text-align:center;margin-top:6px">
+        <span class="hbadge {{ 'hbadge-eligible' if match_info.status=='eligible' else 'hbadge-partial' if match_info.status=='partial' else 'hbadge-not' }}">
+          {{ '✓ Eligible' if match_info.status=='eligible' else '~ Partially Eligible' if match_info.status=='partial' else '✗ Not Eligible' }}
+        </span>
+      </div>
+      <div class="score-track">
+        <div class="score-fill" style="width:{{ match_info.score }}%;background:{{ 'var(--green)' if match_info.score>=75 else 'var(--amber)' if match_info.score>=45 else 'var(--red)' }}"></div>
+      </div>
+      <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-bottom:8px">Breakdown</div>
+      {% set gates = match_info.get('hard_gates', {}) %}
+      {% set cat_ok = gates.get('category', true) %}
+      {% set inc_ok = gates.get('income', true) %}
+      {% set lvl_ok = gates.get('level', true) %}
+      <div class="bd-row">
+        <span class="bd-lbl">Category</span>
+        <div class="bd-track"><div class="bd-fill" style="width:{{ '100' if cat_ok else '0' }}%;background:{{ 'var(--green)' if cat_ok else 'var(--red)' }}"></div></div>
+        <span class="bd-pct" style="color:{{ 'var(--green)' if cat_ok else 'var(--red)' }}">{{ '100%' if cat_ok else '0%' }}</span>
+      </div>
+      <div class="bd-row">
+        <span class="bd-lbl">Income</span>
+        <div class="bd-track"><div class="bd-fill" style="width:{{ '100' if inc_ok else '0' }}%;background:{{ 'var(--accent)' if inc_ok else 'var(--red)' }}"></div></div>
+        <span class="bd-pct" style="color:{{ 'var(--accent)' if inc_ok else 'var(--red)' }}">{{ '100%' if inc_ok else '0%' }}</span>
+      </div>
+      <div class="bd-row">
+        <span class="bd-lbl">Academic</span>
+        <div class="bd-track"><div class="bd-fill" style="width:{{ '100' if lvl_ok else '0' }}%;background:{{ 'var(--green)' if lvl_ok else 'var(--red)' }}"></div></div>
+        <span class="bd-pct" style="color:{{ 'var(--green)' if lvl_ok else 'var(--red)' }}">{{ '100%' if lvl_ok else '0%' }}</span>
+      </div>
+      <div class="bd-row">
+        <span class="bd-lbl">Overall</span>
+        <div class="bd-track"><div class="bd-fill" style="width:{{ match_info.score }}%;background:{{ 'var(--green)' if match_info.score>=75 else 'var(--amber)' if match_info.score>=45 else 'var(--red)' }}"></div></div>
+        <span class="bd-pct" style="color:{{ 'var(--green)' if match_info.score>=75 else 'var(--amber)' if match_info.score>=45 else 'var(--red)' }}">{{ match_info.score }}%</span>
+      </div>
+      <div class="reason-box {{ 'reason-eligible' if match_info.status=='eligible' else 'reason-partial' if match_info.status=='partial' else 'reason-not' }}">
+        🤖 {{ match_info.reason }}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="action-card">
+      <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:14px">⚡ Actions</div>
+      {% if applied %}
+      <div class="action-apply applied">✓ Application Tracked</div>
+      <a href="{{ sch.official_link }}" target="_blank" class="action-save" style="margin-bottom:10px">
+        🔗 Visit Portal Again ↗
+      </a>
+      {% else %}
+      <a href="{{ sch.official_link }}" target="_blank" class="action-apply" onclick="showConfirm()">
+        🚀 Go to Official Portal ↗
+      </a>
+      <div class="confirm-box" id="confirm-box">
+        <div style="font-size:12px;font-weight:500;margin-bottom:10px;color:var(--text)">Did you submit on the portal?</div>
+        <div style="display:flex;gap:8px;justify-content:center">
+          <button class="cbtn-yes" onclick="confirmApply({{ sch.id }})">✓ Yes, Applied!</button>
+          <button class="cbtn-no" onclick="hideConfirm()">Not Yet</button>
+        </div>
+      </div>
+      {% endif %}
+      <button class="action-save {{ 'saved' if saved }}" id="save-btn" onclick="toggleSaveDetail({{ sch.id }})">
+        {{ '♥ Unsave' if saved else '♡ Save Scholarship' }}
+      </button>
+    </div>
+
+    <a href="/scholarships" class="back-btn">← Back to Scholarships</a>
+  </div>
+
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function showConfirm(){ document.getElementById('confirm-box').style.display='block'; }
+function hideConfirm(){ document.getElementById('confirm-box').style.display='none'; }
+async function confirmApply(schId){
+  const res = await fetch('/api/confirm-apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scholarship_id:schId})});
+  const data = await res.json();
+  hideConfirm();
+  if(data.success){ showToast('✓ Application tracked!'); setTimeout(()=>location.reload(),1200); }
+  else { showToast('Already tracked.'); }
+}
+async function toggleSaveDetail(schId){
+  const btn = document.getElementById('save-btn');
+  const res = await fetch('/api/toggle-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scholarship_id:schId})});
+  const data = await res.json();
+  if(data.action==='saved'){ btn.textContent='♥ Unsave'; btn.classList.add('saved'); showToast('Saved!'); }
+  else { btn.textContent='♡ Save Scholarship'; btn.classList.remove('saved'); showToast('Removed from saved.'); }
+}
+</script>
+{% endblock %}

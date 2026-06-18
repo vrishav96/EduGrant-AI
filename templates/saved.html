@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Saved Scholarships{% endblock %}
+{% block page_title %}Saved Scholarships{% endblock %}
+{% block content %}
+
+<div class="section-header">
+  <div>
+    <div class="section-title">♥ Saved Scholarships</div>
+    <div style="font-size:12px;color:var(--text3);margin-top:2px">{{ scholarships|length }} saved</div>
+  </div>
+  <a href="/scholarships" class="btn btn-outline btn-sm">+ Browse More</a>
+</div>
+
+{% if not scholarships %}
+<div class="empty-state">
+  <div class="emoji">♥</div>
+  <div class="title">No saved scholarships</div>
+  <div class="sub">Click the ♡ button on any scholarship to save it for later.</div>
+  <a href="/scholarships" class="btn btn-primary btn-sm" style="margin-top:14px">Browse Scholarships →</a>
+</div>
+{% else %}
+{% for s in scholarships %}
+{% set match = score_map.get(s.id|int) %}
+{% set is_applied = s.id|int in applied_ids %}
+<div class="sch-card" id="saved-{{ s.id }}">
+  <div class="sch-icon" style="background:rgba(79,142,247,0.08)">{{ s.icon }}</div>
+  <div class="sch-info">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="sch-name">{{ s.name }}</div>
+      {% if s.girls_only == 1 %}<span class="tag purple" style="font-size:9px">Girls Only</span>{% endif %}
+      {% if is_applied %}<span class="tag green" style="font-size:9px">✓ Applied</span>{% endif %}
+    </div>
+    <div class="sch-provider">{{ s.provider[:50] }}</div>
+    <div class="sch-meta">
+      <span class="sch-amount">₹{{ "{:,}".format(s.amount|int) }}/yr</span>
+      <span class="sch-deadline">📅 {{ s.deadline }}</span>
+      <span class="tag {{ 'green' if s.provider_type=='govt' else 'blue' if s.provider_type=='state' else 'purple' }}">
+        {{ 'Central' if s.provider_type=='govt' else 'State' if s.provider_type=='state' else 'Private/NGO' }}
+      </span>
+    </div>
+  </div>
+  {% if match %}
+  <div class="score-bar-wrap">
+    <div class="score-label">{{ match.score }}% match</div>
+    <div class="score-bar">
+      <div class="score-fill {{ 'high' if match.score>=75 else 'mid' if match.score>=45 else 'low' }}"
+           style="width:{{ match.score }}%"></div>
+    </div>
+  </div>
+  {% endif %}
+  <div class="sch-actions">
+    <button class="btn btn-save saved" onclick="unsaveThis({{ s.id }}, this)" title="Remove from saved">♥</button>
+    <a href="/scholarship/{{ s.id }}" class="btn btn-primary btn-sm">View →</a>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+
+{% endblock %}
+{% block scripts %}
+<script>
+async function unsaveThis(schId, btn){
+  const res = await fetch('/api/toggle-save',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({scholarship_id:schId})
+  });
+  const data = await res.json();
+  if(data.action==='removed'){
+    const card = document.getElementById('saved-'+schId);
+    card.style.opacity='0';card.style.transform='translateX(20px)';card.style.transition='all .3s';
+    setTimeout(()=>{ card.remove(); showToast('Removed from saved.'); }, 300);
+  }
+}
+</script>
+{% endblock %}

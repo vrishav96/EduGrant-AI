@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+{% block title %}AI Matches{% endblock %}
+{% block page_title %}AI Scholarship Matches{% endblock %}
+
+{% block content %}
+<style>
+/* ── SCAN OVERLAY ── */
+.scan-overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(10px);
+  z-index:9999;display:none;align-items:center;justify-content:center;}
+.scan-overlay.open{display:flex;}
+.scan-box{background:var(--surface);border:1px solid var(--border2);border-radius:22px;
+  padding:32px 34px;width:350px;text-align:center;position:relative;overflow:hidden;}
+.scan-beam{position:absolute;left:0;right:0;height:2px;top:0;
+  background:linear-gradient(90deg,transparent 0%,rgba(79,142,247,.9) 50%,transparent 100%);
+  animation:sweepBeam 1.8s ease-in-out infinite;}
+@keyframes sweepBeam{0%{top:0%}100%{top:100%}}
+.scan-robot{font-size:48px;display:block;margin-bottom:14px;
+  animation:robotBob 1s ease-in-out infinite alternate;}
+@keyframes robotBob{
+  from{transform:translateY(0) rotate(-3deg) scale(1)}
+  to{transform:translateY(-8px) rotate(3deg) scale(1.05)}
+}
+.scan-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;
+  margin-bottom:4px;color:var(--text);}
+.scan-sub{font-size:11px;color:var(--text3);margin-bottom:22px;}
+.scan-rows{display:flex;flex-direction:column;gap:10px;margin-bottom:18px;text-align:left;}
+.scan-row{display:flex;align-items:center;gap:10px;}
+.scan-lbl{font-size:10px;color:var(--text3);width:110px;flex-shrink:0;}
+.scan-track{flex:1;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.scan-fill{height:100%;border-radius:3px;width:0%;transition:width .3s ease;}
+.sf1{background:linear-gradient(90deg,#4f8ef7,#7c5cfc);}
+.sf2{background:linear-gradient(90deg,#22d3a5,#4ade80);}
+.sf3{background:linear-gradient(90deg,#f5a623,#fbbf24);}
+.sf4{background:linear-gradient(90deg,#f75050,#f87171);}
+.scan-pct{font-size:10px;font-weight:700;width:30px;text-align:right;color:var(--text2);}
+.scan-counter{font-family:'Syne',sans-serif;font-size:38px;font-weight:800;
+  color:var(--accent);line-height:1;margin-bottom:2px;}
+.scan-clbl{font-size:11px;color:var(--text3);margin-bottom:16px;}
+.scan-prog{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.scan-prog-fill{height:100%;width:0%;border-radius:3px;
+  background:linear-gradient(90deg,#4f8ef7,#7c5cfc);transition:width .4s ease;}
+.scan-status{font-size:11px;color:var(--text3);margin-top:8px;min-height:18px;}
+
+/* ── EMPTY STATE (animated) ── */
+.empty-hero{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:60px 20px;text-align:center;}
+.empty-robot{font-size:72px;margin-bottom:20px;display:block;
+  animation:idleBob 2.5s ease-in-out infinite alternate;}
+@keyframes idleBob{
+  from{transform:translateY(0) rotate(-2deg)}
+  to{transform:translateY(-10px) rotate(2deg)}
+}
+.empty-glow{position:relative;display:inline-block;}
+.empty-glow::after{content:'';position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);
+  width:60px;height:10px;background:rgba(79,142,247,.25);border-radius:50%;
+  filter:blur(6px);animation:shadowPulse 2.5s ease-in-out infinite alternate;}
+@keyframes shadowPulse{from{width:50px;opacity:.3}to{width:70px;opacity:.6}}
+.empty-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:8px;}
+.empty-sub{font-size:13px;color:var(--text3);margin-bottom:28px;max-width:360px;line-height:1.7;}
+.empty-btn{padding:13px 28px;border-radius:12px;border:none;cursor:pointer;
+  font-size:14px;font-weight:700;font-family:'DM Sans',sans-serif;
+  background:linear-gradient(135deg,#7c5cfc,#4f8ef7);color:#fff;
+  box-shadow:0 4px 20px rgba(124,92,252,.35);transition:all .2s;
+  display:inline-flex;align-items:center;gap:8px;}
+.empty-btn:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(124,92,252,.45);}
+.empty-features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+  margin-top:36px;width:100%;max-width:520px;}
+.ef-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:14px 12px;text-align:center;}
+.ef-icon{font-size:22px;margin-bottom:6px;}
+.ef-label{font-size:11px;color:var(--text2);line-height:1.4;}
+</style>
+
+<!-- Top bar -->
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+  <div>
+    <div style="font-size:13px;color:var(--text3)">
+      {% if matches %}
+        {{ matches|length }} scholarships analysed •
+        <span style="color:var(--green);font-weight:600">{{ matches|selectattr('status','eq','eligible')|list|length }} eligible</span> •
+        <span style="color:var(--amber)">{{ matches|selectattr('status','eq','partial')|list|length }} partial</span>
+      {% else %}
+        Run AI Match to see your personalised results
+      {% endif %}
+    </div>
+  </div>
+  <button class="btn btn-primary" id="run-btn" onclick="runMatch()">🤖 Run AI Match</button>
+</div>
+
+{% if not matches %}
+<!-- ── ANIMATED EMPTY STATE ── -->
+<div class="empty-hero">
+  <div class="empty-glow">
+    <span class="empty-robot">🤖</span>
+  </div>
+  <div class="empty-title">No matches yet</div>
+  <div class="empty-sub">
+    {% if not profile or not profile.category %}
+      <a href="/profile" style="color:var(--accent);font-weight:600">Complete your profile first</a>
+      — add your category, income and education level, then run the AI match engine.
+    {% else %}
+      Click the button below to scan all 120 scholarships against your profile and find the best matches for you.
+    {% endif %}
+  </div>
+  <button class="empty-btn" onclick="runMatch()">
+    🚀 Run AI Match Now
+  </button>
+  <div class="empty-features">
+    <div class="ef-card">
+      <div class="ef-icon">⚡</div>
+      <div class="ef-label">Instant scoring against 120 scholarships</div>
+    </div>
+    <div class="ef-card">
+      <div class="ef-icon">🎯</div>
+      <div class="ef-label">Personalised eligibility breakdown</div>
+    </div>
+    <div class="ef-card">
+      <div class="ef-icon">🤖</div>
+      <div class="ef-label">AI reasons for every match score</div>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<!-- Search -->
+<div class="search-wrap">
+  <span class="search-icon">🔍</span>
+  <input type="text" class="search-input" id="match-search"
+    placeholder="Search by scholarship name, provider, field…"
+    oninput="searchMatches(this.value)">
+</div>
+<!-- Filter Tabs -->
+<div class="filter-strip" style="margin-bottom:14px">
+  <button class="filter-btn active" id="tab-all" onclick="filterMatches('all',this)">All ({{ matches|length }})</button>
+  <button class="filter-btn" id="tab-eligible" onclick="filterMatches('eligible',this)">✓ Eligible ({{ matches|selectattr('status','eq','eligible')|list|length }})</button>
+  <button class="filter-btn" id="tab-partial" onclick="filterMatches('partial',this)">~ Partial ({{ matches|selectattr('status','eq','partial')|list|length }})</button>
+  <button class="filter-btn" id="tab-not" onclick="filterMatches('not_eligible',this)">✗ Not Eligible ({{ matches|selectattr('status','eq','not_eligible')|list|length }})</button>
+</div>
+<div id="no-results" style="display:none" class="empty-state">
+  <div class="emoji">🔍</div><div class="title">No matches found</div>
+  <div class="sub">Try a different search term</div>
+</div>
+{% for m in matches %}
+{% set sch_row = scholarships_df[scholarships_df['id']==m.scholarship_id|int] %}
+{% if not sch_row.empty %}
+{% set s = sch_row.iloc[0] %}
+<div class="sch-card match-item"
+     data-status="{{ m.status }}"
+     data-name="{{ s['name']|lower }}"
+     data-provider="{{ s['provider']|lower }}"
+     data-field="{{ s['field']|lower }}"
+     id="match-{{ s['id'] }}">
+  <div class="sch-icon" style="background:{{ 'rgba(34,211,165,0.08)' if s['provider_type']=='govt' else 'rgba(79,142,247,0.08)' if s['provider_type']=='state' else 'rgba(124,92,252,0.08)' }}">{{ s['icon'] }}</div>
+  <div class="sch-info">
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+      <div class="sch-name">{{ s['name'] }}</div>
+      {% if s['girls_only']|int == 1 %}<span class="tag purple" style="font-size:9px">Girls Only</span>{% endif %}
+      {% if s['provider_type']=='govt' %}<span class="tag green" style="font-size:9px">Govt</span>
+      {% elif s['provider_type']=='state' %}<span class="tag blue" style="font-size:9px">State</span>
+      {% else %}<span class="tag purple" style="font-size:9px">Private/NGO</span>{% endif %}
+    </div>
+    <div class="sch-provider">{{ s['provider'][:55] }}</div>
+    <div class="sch-meta">
+      <span class="sch-amount">₹{{ "{:,}".format(s['amount']|int) }}/yr</span>
+      <span class="sch-deadline">📅 {{ s['deadline'] }}</span>
+      <span class="tag {{ 'green' if m.status=='eligible' else 'amber' if m.status=='partial' else 'red' }}">
+        {{ '✓ Eligible' if m.status=='eligible' else '~ Partial' if m.status=='partial' else '✗ Not Eligible' }}
+      </span>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:4px">{{ m.reason }}</div>
+  </div>
+  <div class="score-bar-wrap">
+    <div class="score-label">{{ m.score }}% match</div>
+    <div class="score-bar">
+      <div class="score-fill {{ 'high' if m.score>=75 else 'mid' if m.score>=45 else 'low' }}"
+           style="width:{{ m.score }}%"></div>
+    </div>
+  </div>
+  <div class="sch-actions">
+    <button class="btn btn-save {{ 'saved' if s['id']|int in saved_ids }}"
+            onclick="toggleSave({{ s['id'] }},this)">
+      {{ '♥' if s['id']|int in saved_ids else '♡' }}
+    </button>
+    <a href="/scholarship/{{ s['id'] }}" class="btn btn-primary btn-sm">View →</a>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+{% endif %}
+
+<!-- ── SCAN OVERLAY (always in DOM) ── -->
+<div class="scan-overlay" id="ai-loading">
+  <div class="scan-box">
+    <div class="scan-beam"></div>
+    <span class="scan-robot">🤖</span>
+    <div class="scan-title">AI Match Engine</div>
+    <div class="scan-sub">Scanning your profile against all scholarships…</div>
+    <div class="scan-rows">
+      <div class="scan-row">
+        <span class="scan-lbl">Category match</span>
+        <div class="scan-track"><div class="scan-fill sf1" id="sb1"></div></div>
+        <span class="scan-pct" id="sp1">0%</span>
+      </div>
+      <div class="scan-row">
+        <span class="scan-lbl">Income check</span>
+        <div class="scan-track"><div class="scan-fill sf2" id="sb2"></div></div>
+        <span class="scan-pct" id="sp2">0%</span>
+      </div>
+      <div class="scan-row">
+        <span class="scan-lbl">Academic level</span>
+        <div class="scan-track"><div class="scan-fill sf3" id="sb3"></div></div>
+        <span class="scan-pct" id="sp3">0%</span>
+      </div>
+      <div class="scan-row">
+        <span class="scan-lbl">Field &amp; state</span>
+        <div class="scan-track"><div class="scan-fill sf4" id="sb4"></div></div>
+        <span class="scan-pct" id="sp4">0%</span>
+      </div>
+    </div>
+    <div class="scan-counter" id="scan-count">0</div>
+    <div class="scan-clbl">scholarships scanned</div>
+    <div class="scan-prog"><div class="scan-prog-fill" id="ai-bar"></div></div>
+    <div class="scan-status" id="scan-status">Initialising…</div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentFilter = 'all';
+let currentSearch = '';
+
+function animateBar(barId, pctId, ms){
+  return new Promise(res => {
+    let w = 0;
+    const iv = setInterval(() => {
+      w = Math.min(w + Math.random() * 14 + 5, 100);
+      document.getElementById(barId).style.width = w + '%';
+      document.getElementById(pctId).textContent = Math.round(w) + '%';
+      if(w >= 100){ clearInterval(iv); res(); }
+    }, ms / 10);
+  });
+}
+
+async function runMatch(){
+  const btn     = document.getElementById('run-btn');
+  const overlay = document.getElementById('ai-loading');
+  const bar     = document.getElementById('ai-bar');
+  const status  = document.getElementById('scan-status');
+  const counter = document.getElementById('scan-count');
+
+  // Reset
+  btn.disabled = true;
+  ['sb1','sb2','sb3','sb4'].forEach(id => document.getElementById(id).style.width = '0%');
+  ['sp1','sp2','sp3','sp4'].forEach(id => document.getElementById(id).textContent = '0%');
+  counter.textContent = '0';
+  bar.style.width = '0%';
+  overlay.classList.add('open');
+
+  // Count up 0 → 120
+  let n = 0;
+  const civ = setInterval(() => {
+    n = Math.min(n + Math.floor(Math.random() * 5 + 2), 120);
+    counter.textContent = n;
+  }, 55);
+
+  // Stage 1
+  status.textContent = 'Checking category eligibility…';
+  bar.style.width = '10%';
+  await animateBar('sb1','sp1', 600);
+  bar.style.width = '28%';
+
+  // Stage 2
+  status.textContent = 'Verifying income limits…';
+  await animateBar('sb2','sp2', 550);
+  bar.style.width = '50%';
+
+  // Stage 3
+  status.textContent = 'Matching education level…';
+  await animateBar('sb3','sp3', 500);
+  bar.style.width = '70%';
+
+  // Stage 4
+  status.textContent = 'Scoring field & state…';
+  await animateBar('sb4','sp4', 500);
+  bar.style.width = '85%';
+
+  clearInterval(civ);
+  counter.textContent = '120';
+  status.textContent = 'Calling AI engine…';
+
+  try {
+    const res  = await fetch('/run-match', {method:'POST'});
+    const data = await res.json();
+    bar.style.width = '100%';
+    if(data.success){
+      status.textContent = '✓ Found ' + data.count + ' matches!';
+      await new Promise(r => setTimeout(r, 900));
+      overlay.classList.remove('open');
+      showToast('✓ ' + data.count + ' matches found! Loading…');
+      setTimeout(() => {
+        location.href = '/matches?t=' + Date.now();
+      }, 600);
+    } else {
+      overlay.classList.remove('open');
+      showToast('⚠ ' + (data.error || 'Complete your profile first.'));
+      btn.disabled = false;
+    }
+  } catch(e) {
+    overlay.classList.remove('open');
+    showToast('Connection error. Try again.');
+    btn.disabled = false;
+  }
+}
+
+function filterMatches(status, btn){
+  currentFilter = status;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+function searchMatches(val){
+  currentSearch = val.toLowerCase().trim();
+  applyFilters();
+}
+function applyFilters(){
+  let visible = 0;
+  document.querySelectorAll('.match-item').forEach(el => {
+    const statusOk  = currentFilter === 'all' || el.dataset.status === currentFilter;
+    const name      = (el.dataset.name||'')+' '+(el.dataset.provider||'')+' '+(el.dataset.field||'');
+    const searchOk  = !currentSearch || name.includes(currentSearch);
+    const show      = statusOk && searchOk;
+    el.style.display = show ? 'flex' : 'none';
+    if(show) visible++;
+  });
+  document.getElementById('no-results').style.display = visible === 0 ? 'block' : 'none';
+}
+</script>
+{% endblock %}

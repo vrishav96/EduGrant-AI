@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block content %}
+
+<div style="display:grid;grid-template-columns:1fr 280px;gap:18px;align-items:start">
+
+  <!-- Left Column -->
+  <div>
+
+    <!-- Account Settings -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:14px">
+      <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:16px">⚙️ Account Settings</div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <div style="display:flex;gap:8px">
+            <input id="name-input" type="text" class="form-input"
+                   value="{{ user.name }}" placeholder="Enter your full name">
+            <button type="button" onclick="updateName()" class="btn btn-primary" style="white-space:nowrap;flex-shrink:0">
+              Save Name
+            </button>
+          </div>
+          <div id="name-msg" style="font-size:11px;margin-top:5px"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="text" class="form-input" value="{{ user.email }}" disabled
+                 style="opacity:0.5;cursor:not-allowed">
+          <div style="font-size:11px;color:var(--text3);margin-top:4px">Email cannot be changed</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Form -->
+    <form method="POST" action="/profile">
+
+      <!-- Personal Info -->
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:14px">
+        <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:16px">👤 Personal Information</div>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label class="form-label">Date of Birth</label>
+            <input name="dob" type="date" class="form-input" value="{{ profile.dob or '' }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Gender *</label>
+            <select name="gender" class="form-select">
+              <option value="">Select gender</option>
+              <option value="Male" {{ 'selected' if profile.gender=='Male' }}>Male</option>
+              <option value="Female" {{ 'selected' if profile.gender=='Female' }}>Female</option>
+              <option value="Other" {{ 'selected' if profile.gender=='Other' }}>Other / Prefer not to say</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category *</label>
+            <select name="category" class="form-select">
+              <option value="">Select category</option>
+              <option value="General" {{ 'selected' if profile.category=='General' }}>General</option>
+              <option value="OBC" {{ 'selected' if profile.category=='OBC' }}>OBC</option>
+              <option value="SC" {{ 'selected' if profile.category=='SC' }}>SC</option>
+              <option value="ST" {{ 'selected' if profile.category=='ST' }}>ST</option>
+              <option value="Minority" {{ 'selected' if profile.category=='Minority' }}>Minority</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">State / UT *</label>
+            <select name="state" class="form-select">
+              <option value="">Select state</option>
+              {% for state in ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Ladakh','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Delhi','Chandigarh'] %}
+              <option value="{{ state }}" {{ 'selected' if profile.state==state }}>{{ state }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Annual Family Income (₹) *</label>
+            <input name="family_income" type="number" class="form-input"
+                   placeholder="e.g. 250000" value="{{ profile.family_income or '' }}">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Disability Status</label>
+            <select name="disability" class="form-select">
+              <option value="None" {{ 'selected' if not profile.disability or profile.disability=='None' }}>None</option>
+              <option value="Visual" {{ 'selected' if profile.disability=='Visual' }}>Visual Impairment</option>
+              <option value="Hearing" {{ 'selected' if profile.disability=='Hearing' }}>Hearing Impairment</option>
+              <option value="Locomotor" {{ 'selected' if profile.disability=='Locomotor' }}>Locomotor Disability</option>
+              <option value="Other" {{ 'selected' if profile.disability=='Other' }}>Other (40%+)</option>
+            </select>
+          </div>
+          <div class="form-group" style="display:flex;align-items:center;gap:10px;padding-top:22px">
+            <input name="sports_quota" type="checkbox" id="sports" value="1"
+                   {{ 'checked' if profile.sports_quota == 1 }}
+                   style="width:16px;height:16px;accent-color:var(--accent)">
+            <label for="sports" class="form-label" style="margin:0;cursor:pointer">Sports Quota / Khelo India</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Academic Info -->
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:14px">
+        <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:16px">🎓 Academic Information</div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Current Education Level *</label>
+            <select name="education_level" class="form-select">
+              <option value="">Select level</option>
+              <option value="School (Class 9–12)" {{ 'selected' if profile.education_level=='School (Class 9–12)' }}>School (Class 9–12)</option>
+              <option value="Undergraduate (UG)" {{ 'selected' if profile.education_level=='Undergraduate (UG)' }}>Undergraduate (UG)</option>
+              <option value="Postgraduate (PG)" {{ 'selected' if profile.education_level=='Postgraduate (PG)' }}>Postgraduate (PG)</option>
+              <option value="PhD" {{ 'selected' if profile.education_level=='PhD' }}>PhD / Research</option>
+              <option value="Diploma" {{ 'selected' if profile.education_level=='Diploma' }}>Diploma / Polytechnic</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Field of Study *</label>
+            <select name="field_of_study" class="form-select">
+              <option value="">Select field</option>
+              {% for f in ['Engineering & Technology','Science','Medical','Arts','Commerce','Law','Agriculture','Education','Any'] %}
+              <option value="{{ f }}" {{ 'selected' if profile.field_of_study==f }}>{{ f }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label class="form-label">Course / Program *</label>
+            <input name="course" type="text" class="form-input" placeholder="e.g. B.Tech CSE"
+                   value="{{ profile.course or '' }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Institution Name *</label>
+            <input name="institution" type="text" class="form-input" placeholder="College name"
+                   value="{{ profile.institution or '' }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Year of Study *</label>
+            <select name="year_of_study" class="form-select">
+              <option value="">Select year</option>
+              {% for y in ['1st Year','2nd Year','3rd Year','4th Year','5th Year','Final Year'] %}
+              <option value="{{ y }}" {{ 'selected' if profile.year_of_study==y }}>{{ y }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">CGPA / Percentage *</label>
+            <input name="cgpa" type="number" step="0.1" min="0" max="10" class="form-input"
+                   placeholder="e.g. 8.5 (out of 10)" value="{{ profile.cgpa or '' }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">University / Board</label>
+            <input name="university" type="text" class="form-input"
+                   placeholder="e.g. Mumbai University" value="{{ profile.university or '' }}">
+          </div>
+        </div>
+      </div>
+
+      <!-- Extras -->
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:18px">
+        <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:16px">⭐ Extra Information</div>
+        <div class="form-group">
+          <label class="form-label">Entrance Exams Cleared</label>
+          <input name="entrance_exams" type="text" class="form-input"
+                 placeholder="e.g. JEE Main, NEET, GATE, KVPY, NET (comma separated)"
+                 value="{{ profile.entrance_exams or '' }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Achievements / Awards</label>
+          <textarea name="achievements" class="form-textarea" rows="3"
+                    placeholder="District topper, state rank, national competition winner, etc.">{{ profile.achievements or '' }}</textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="min-width:180px">💾 Save Profile</button>
+    </form>
+  </div>
+
+  <!-- Right: Completion Card -->
+  <div style="position:sticky;top:70px">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px">
+      <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:14px">📊 Profile Completion</div>
+      <div style="text-align:center;margin-bottom:12px">
+        <div style="font-family:'Syne',sans-serif;font-size:38px;font-weight:800;
+          color:{{ 'var(--green)' if completion>=80 else 'var(--amber)' if completion>=50 else 'var(--red)' }}">
+          {{ completion }}%
+        </div>
+        <div style="font-size:12px;color:var(--text3)">
+          {{ 'Excellent!' if completion>=80 else 'Almost there!' if completion>=50 else 'Keep going!' }}
+        </div>
+      </div>
+      <div style="height:8px;background:var(--surface2);border-radius:4px;overflow:hidden">
+        <div style="height:100%;width:{{ completion }}%;border-radius:4px;
+          background:{{ 'var(--green)' if completion>=80 else 'var(--amber)' if completion>=50 else 'var(--red)' }};
+          transition:width .5s"></div>
+      </div>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px">
+      <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:12px">💡 Tips</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.8">
+        • Fill all starred (*) fields for best matches<br>
+        • Add your CGPA accurately — it affects your score<br>
+        • Mention entrance exams to unlock more scholarships<br>
+        • After saving, go to <a href="/matches" style="color:var(--accent)">AI Matches</a> and click Run
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+async function updateName(){
+  const input = document.getElementById('name-input');
+  const msg = document.getElementById('name-msg');
+  const name = input.value.trim();
+  if(!name || name.length < 2){
+    msg.style.color='var(--red)';
+    msg.textContent='Name must be at least 2 characters.';
+    return;
+  }
+  const res = await fetch('/api/update-name', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({name})
+  });
+  const data = await res.json();
+  if(data.success){
+    msg.style.color='var(--green)';
+    msg.textContent='✓ Name updated successfully!';
+    document.querySelectorAll('.user-name').forEach(el => el.textContent = data.name);
+    document.querySelectorAll('.avatar').forEach(el => {
+      if(el.textContent.length === 1) el.textContent = data.name[0].toUpperCase();
+    });
+    showToast('✓ Name updated to ' + data.name);
+    setTimeout(() => msg.textContent = '', 3000);
+  } else {
+    msg.style.color='var(--red)';
+    msg.textContent = data.error || 'Failed to update name.';
+  }
+}
+</script>
+{% endblock %}

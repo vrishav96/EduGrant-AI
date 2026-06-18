@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}EduGrant{% endblock %} – AI Scholarship Matching</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="/static/theme.js"></script>
+<style>
+/* ── DARK MODE (default) ── */
+:root{
+  --bg:#0a0c10;--surface:#111318;--surface2:#181b22;--surface3:#1e2230;
+  --border:#1f2330;--border2:#252a38;
+  --text:#e8eaf0;--text2:#8b90a0;--text3:#555b6e;
+  --accent:#4f8ef7;--accent2:#7c5cfc;
+  --green:#22d3a5;--amber:#f5a623;--red:#f75050;
+}
+/* ── LIGHT MODE ── */
+[data-theme="light"]{
+  --bg:#f0f2f8;--surface:#ffffff;--surface2:#f5f6fa;--surface3:#eceef5;
+  --border:#e0e3ef;--border2:#cdd0e0;
+  --text:#1a1d2e;--text2:#4a4f6a;--text3:#8b90a8;
+  --accent:#3a7de8;--accent2:#6b46f0;
+  --green:#0fba8f;--amber:#e0900a;--red:#e03030;
+}
+[data-theme="light"] .sidebar{box-shadow:2px 0 12px rgba(0,0,0,0.06);}
+[data-theme="light"] .topbar{box-shadow:0 1px 8px rgba(0,0,0,0.06);}
+[data-theme="light"] .sch-card:hover{box-shadow:0 2px 12px rgba(0,0,0,0.08);}
+[data-theme="light"] .stat-card{box-shadow:0 1px 6px rgba(0,0,0,0.05);}
+[data-theme="light"] .btn-outline{border-color:var(--border2);color:var(--text2);}
+[data-theme="light"] .nav-item:hover{background:var(--surface2);}
+[data-theme="light"] .nav-item.active{background:rgba(58,125,232,0.1);color:var(--accent);}
+[data-theme="light"] .form-input,[data-theme="light"] .form-select,[data-theme="light"] .form-textarea{background:var(--surface2);border-color:var(--border2);color:var(--text);}
+[data-theme="light"] .msg-bubble.ai{background:var(--surface2);}
+[data-theme="light"] .sugg-btn{background:var(--surface2);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+a{text-decoration:none;color:inherit;}
+
+/* ── SIDEBAR ── */
+.shell{display:flex;min-height:100vh;}
+.sidebar{width:235px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;}
+.logo-wrap{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+.logo-inner{display:flex;align-items:center;gap:10px;}
+.logo-text .edu{color:#4f8ef7;font-family:'Syne',sans-serif;font-size:19px;font-weight:800;}
+.logo-text .grant{color:#22d3a5;font-family:'Syne',sans-serif;font-size:19px;font-weight:800;}
+.logo-sub{font-size:9.5px;color:var(--text3);margin-top:2px;letter-spacing:.4px;}
+nav{flex:1;padding:12px 10px;overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;
+  font-size:13px;color:var(--text2);cursor:pointer;transition:all .15s;margin-bottom:2px;
+  position:relative;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:rgba(79,142,247,.12);color:var(--accent);font-weight:500;}
+.nav-item .ni{font-size:16px;width:20px;text-align:center;}
+.nav-badge{background:var(--red);color:#fff;font-size:9px;font-weight:700;
+  padding:1px 5px;border-radius:10px;margin-left:auto;}
+.nav-section{font-size:9px;color:var(--text3);letter-spacing:.8px;padding:10px 12px 4px;
+  text-transform:uppercase;}
+.sidebar-bottom{padding:12px 10px;border-top:1px solid var(--border);}
+.user-info{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#4f8ef7,#7c5cfc);
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;
+  color:#fff;flex-shrink:0;}
+.user-name{font-size:12px;font-weight:500;color:var(--text);}
+.user-role{font-size:10px;color:var(--text3);}
+.logout-btn{font-size:11px;color:var(--text3);cursor:pointer;padding:3px 8px;
+  border:1px solid var(--border);border-radius:5px;background:none;transition:all .15s;
+  margin-left:auto;}
+.logout-btn:hover{color:var(--red);border-color:var(--red);}
+
+/* ── MAIN CONTENT ── */
+.main{margin-left:235px;flex:1;display:flex;flex-direction:column;min-height:100vh;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);
+  padding:12px 28px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:50;}
+.topbar-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+.notif-bell{position:relative;cursor:pointer;font-size:18px;color:var(--text2);}
+.notif-dot{position:absolute;top:-2px;right:-2px;width:8px;height:8px;
+  background:var(--red);border-radius:50%;border:1px solid var(--surface);}
+.content{padding:24px 28px;flex:1;}
+
+/* ── CARDS ── */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:18px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;
+  border-radius:50%;opacity:.08;}
+.stat-card.blue::before{background:#4f8ef7;}
+.stat-card.green::before{background:#22d3a5;}
+.stat-card.amber::before{background:#f5a623;}
+.stat-card.purple::before{background:#7c5cfc;}
+.stat-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;}
+.stat-value{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;line-height:1;}
+.stat-value.blue{color:var(--accent);}
+.stat-value.green{color:var(--green);}
+.stat-value.amber{color:var(--amber);}
+.stat-value.purple{color:var(--accent2);}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:5px;}
+
+/* ── SCHOLARSHIP CARD ── */
+.sch-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:16px 18px;display:flex;align-items:center;gap:14px;
+  transition:border-color .2s;margin-bottom:10px;}
+.sch-card:hover{border-color:var(--border2);}
+.sch-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-size:20px;flex-shrink:0;}
+.sch-info{flex:1;min-width:0;}
+.sch-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sch-provider{font-size:11px;color:var(--text3);margin-top:2px;}
+.sch-meta{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;}
+.sch-amount{font-size:12px;color:var(--green);font-weight:600;}
+.sch-deadline{font-size:11px;color:var(--text3);}
+.score-bar-wrap{width:120px;flex-shrink:0;}
+.score-label{font-size:10px;color:var(--text3);margin-bottom:4px;text-align:right;}
+.score-bar{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.score-fill{height:100%;border-radius:3px;transition:width .5s;}
+.score-fill.high{background:var(--green);}
+.score-fill.mid{background:var(--amber);}
+.score-fill.low{background:var(--red);}
+.sch-actions{display:flex;gap:6px;flex-shrink:0;}
+
+/* ── TAGS / PILLS ── */
+.tag{font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px;display:inline-block;}
+.tag.green{background:rgba(34,211,165,.12);color:var(--green);}
+.tag.amber{background:rgba(245,166,35,.12);color:var(--amber);}
+.tag.red{background:rgba(247,80,80,.12);color:var(--red);}
+.tag.blue{background:rgba(79,142,247,.12);color:var(--accent);}
+.tag.purple{background:rgba(124,92,252,.12);color:var(--accent2);}
+
+/* ── BUTTONS ── */
+.btn{padding:8px 16px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:12px;
+  font-weight:500;cursor:pointer;border:none;transition:all .15s;display:inline-flex;
+  align-items:center;gap:5px;}
+.btn-primary{background:linear-gradient(135deg,#4f8ef7,#7c5cfc);color:#fff;}
+.btn-primary:hover{opacity:.9;}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text2);}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+.btn-green{background:rgba(34,211,165,.12);border:1px solid rgba(34,211,165,.25);color:var(--green);}
+.btn-red{background:rgba(247,80,80,.1);border:1px solid rgba(247,80,80,.25);color:var(--red);}
+.btn-save{background:transparent;border:1px solid var(--border2);color:var(--text3);
+  width:30px;height:30px;padding:0;justify-content:center;border-radius:7px;font-size:14px;}
+.btn-save.saved{border-color:rgba(247,80,80,.3);color:var(--red);background:rgba(247,80,80,.08);}
+.btn-sm{padding:5px 12px;font-size:11px;}
+
+/* ── FORMS ── */
+.form-group{margin-bottom:14px;}
+.form-label{display:block;font-size:12px;color:var(--text3);margin-bottom:5px;font-weight:500;}
+.form-input,.form-select,.form-textarea{width:100%;background:var(--surface2);
+  border:1px solid var(--border2);color:var(--text);font-family:'DM Sans',sans-serif;
+  font-size:13px;padding:10px 12px;border-radius:9px;outline:none;transition:border-color .2s;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--accent);}
+.form-input::placeholder{color:var(--text3);}
+.form-select option{background:var(--surface2);}
+.form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+
+/* ── TABLE ── */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+table{width:100%;border-collapse:collapse;}
+th{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;
+  padding:12px 16px;text-align:left;background:var(--surface2);border-bottom:1px solid var(--border);}
+td{padding:12px 16px;font-size:12px;border-bottom:1px solid var(--border);color:var(--text2);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--surface2);}
+.td-name{color:var(--text);font-weight:500;}
+
+/* ── SECTION HEADER ── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.section-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;}
+
+/* ── FILTER STRIP ── */
+.filter-strip{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.filter-btn{background:var(--surface);border:1px solid var(--border);color:var(--text3);
+  font-size:11px;padding:6px 14px;border-radius:20px;cursor:pointer;transition:all .15s;}
+.filter-btn:hover,.filter-btn.active{background:rgba(79,142,247,.12);
+  border-color:rgba(79,142,247,.3);color:var(--accent);}
+
+/* ── SEARCH BAR ── */
+.search-wrap{position:relative;margin-bottom:16px;}
+.search-input{width:100%;background:var(--surface);border:1px solid var(--border);
+  color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;
+  padding:10px 14px 10px 38px;border-radius:10px;outline:none;transition:border-color .2s;}
+.search-input:focus{border-color:var(--accent);}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  color:var(--text3);font-size:15px;}
+
+/* ── PROGRESS RING ── */
+.progress-ring{position:relative;display:inline-flex;align-items:center;justify-content:center;}
+.progress-ring svg{transform:rotate(-90deg);}
+.progress-ring-text{position:absolute;font-family:'Syne',sans-serif;font-size:18px;font-weight:800;}
+
+/* ── ALERTS ── */
+.alert{padding:10px 14px;border-radius:9px;font-size:13px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.alert-success{background:rgba(34,211,165,.1);border:1px solid rgba(34,211,165,.2);color:var(--green);}
+.alert-error{background:rgba(247,80,80,.1);border:1px solid rgba(247,80,80,.2);color:var(--red);}
+.alert-info{background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.2);color:var(--accent);}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--surface);
+  border:1px solid var(--border2);color:var(--text);padding:12px 18px;
+  border-radius:10px;font-size:13px;z-index:9999;opacity:0;
+  transform:translateY(8px);transition:all .3s;pointer-events:none;box-shadow:0 4px 20px rgba(0,0,0,.4);}
+#toast.show{opacity:1;transform:translateY(0);}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;
+  display:flex;align-items:center;justify-content:center;opacity:0;
+  pointer-events:none;transition:opacity .2s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:18px;
+  padding:28px;width:500px;max-width:95vw;max-height:90vh;overflow-y:auto;
+  position:relative;}
+.modal-close{position:absolute;top:14px;right:16px;background:var(--surface2);
+  border:1px solid var(--border);color:var(--text2);width:28px;height:28px;
+  border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:13px;}
+.modal-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:14px;}
+.modal-detail{display:flex;justify-content:space-between;align-items:center;
+  padding:9px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.modal-detail:last-child{border-bottom:none;}
+.modal-key{color:var(--text3);}
+.modal-val{color:var(--text);font-weight:500;text-align:right;max-width:60%;}
+
+/* ── CONFIRM BANNER ── */
+.confirm-banner{background:rgba(247,80,80,0.07);border:1px solid rgba(247,80,80,0.2);
+  border-radius:8px;padding:10px 14px;margin-top:8px;display:none;
+  align-items:center;justify-content:space-between;gap:12px;}
+.confirm-banner.show{display:flex;}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:48px 24px;color:var(--text3);}
+.empty-state .emoji{font-size:40px;margin-bottom:12px;}
+.empty-state .title{font-size:15px;color:var(--text2);font-weight:500;margin-bottom:6px;}
+.empty-state .sub{font-size:13px;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .sidebar{width:60px;}
+  .sidebar .logo-text,.sidebar .logo-sub,.sidebar .nav-item span,.nav-section,
+  .user-name,.user-role{display:none;}
+  .main{margin-left:60px;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .content{padding:16px;}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo-wrap">
+    <div class="logo-inner">
+      <!-- SVG Logo -->
+      <svg width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0">
+        <circle cx="20" cy="20" r="19" fill="url(#lg1)" opacity="0.12"/>
+        <path d="M7 29 Q4 19 11 12 Q15 7 20 8" stroke="#22d3a5" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+        <path d="M5 31 Q2 20 9 12 Q15 5 21 7" stroke="#16a34a" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.45"/>
+        <path d="M20 8 Q28 9 32 17 Q36 24 32 31" stroke="#4f8ef7" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+        <path d="M10 31 Q15 37 20 36 Q27 35 31 30" stroke="#f97316" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <line x1="14" y1="23" x2="14" y2="14" stroke="#22d3a5" stroke-width="2" stroke-linecap="round"/>
+        <polyline points="11,17 14,13 17,17" fill="none" stroke="#22d3a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="20" y1="23" x2="20" y2="11" stroke="#4f8ef7" stroke-width="2" stroke-linecap="round"/>
+        <polyline points="17,14 20,10 23,14" fill="none" stroke="#4f8ef7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <polygon points="20,20 27,23.5 20,27 13,23.5" fill="#2563eb"/>
+        <rect x="16" y="25" width="8" height="5" rx="1.2" fill="#1d4ed8" opacity="0.95"/>
+        <line x1="27" y1="23.5" x2="27" y2="28" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="27" cy="28.8" r="1.2" fill="#f97316"/>
+        <defs>
+          <linearGradient id="lg1" x1="0" y1="0" x2="40" y2="40">
+            <stop offset="0%" stop-color="#4f8ef7"/>
+            <stop offset="100%" stop-color="#22d3a5"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div>
+        <div class="logo-text"><span class="edu">Edu</span><span class="grant">Grant</span></div>
+        <div class="logo-sub">scholarship matching platform</div>
+      </div>
+    </div>
+  </div>
+
+  <nav>
+    <div class="nav-section">Main</div>
+    <a href="/dashboard" class="nav-item {% if request.endpoint=='dashboard' %}active{% endif %}">
+      <span class="ni">🏠</span><span>Dashboard</span>
+    </a>
+    <a href="/matches" class="nav-item {% if request.endpoint=='matches' %}active{% endif %}">
+      <span class="ni">🤖</span><span>AI Matches</span>
+    </a>
+    <a href="/scholarships" class="nav-item {% if request.endpoint in ['scholarships','scholarship_detail'] %}active{% endif %}">
+      <span class="ni">🎓</span><span>Scholarships</span>
+    </a>
+    <div class="nav-section">My Activity</div>
+    <a href="/saved" class="nav-item {% if request.endpoint=='saved_page' %}active{% endif %}">
+      <span class="ni">♥</span><span>Saved</span>
+    </a>
+    <a href="/applications" class="nav-item {% if request.endpoint=='applications' %}active{% endif %}">
+      <span class="ni">📋</span><span>Applications</span>
+    </a>
+    <a href="/notifications" class="nav-item {% if request.endpoint=='notifications' %}active{% endif %}">
+      <span class="ni">🔔</span><span>Notifications</span>
+      {% set uc = unread if unread is defined else 0 %}
+      {% if uc > 0 %}<span class="nav-badge">{{uc}}</span>{% endif %}
+    </a>
+    <a href="/advisor" class="nav-item {% if request.endpoint=='advisor' %}active{% endif %}">
+      <span class="ni">🤖</span><span>AI Advisor</span>
+    </a>
+    <a href="/news" class="nav-item {% if request.endpoint=='news' %}active{% endif %}">
+      <span class="ni">📰</span><span>News & Updates</span>
+    </a>
+    <div class="nav-section">Account</div>
+    <a href="/profile" class="nav-item {% if request.endpoint=='profile' %}active{% endif %}">
+      <span class="ni">👤</span><span>Profile</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <div class="user-info">
+      <div class="avatar">{{ session.get('user_name','U')[0].upper() }}</div>
+      <div>
+        <div class="user-name">{{ session.get('user_name','User') }}</div>
+        <div class="user-role">Student</div>
+      </div>
+      <button class="logout-btn" onclick="confirmLogout()">↩</button>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">{% block page_title %}EduGrant{% endblock %}</div>
+    <div class="topbar-right">
+      <button id="theme-toggle" onclick="toggleTheme()"
+        title="Toggle dark/light mode"
+        style="background:var(--surface2);border:1px solid var(--border2);
+        color:var(--text2);width:34px;height:34px;border-radius:8px;
+        cursor:pointer;font-size:16px;display:flex;align-items:center;
+        justify-content:center;transition:all .15s;">☀️</button>
+      <a href="/notifications" class="notif-bell">
+        🔔
+        {% set uc = unread if unread is defined else 0 %}
+        {% if uc > 0 %}<span class="notif-dot"></span>{% endif %}
+      </a>
+      <div class="avatar" style="width:30px;height:30px;font-size:12px">
+        {{ session.get('user_name','U')[0].upper() }}
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{category}}">
+          {{ '✅' if category=='success' else '❌' }} {{ message }}
+        </div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+</div><!-- /shell -->
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- LOGOUT CONFIRM MODAL -->
+<div class="modal-overlay" id="logout-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal" style="max-width:340px;text-align:center">
+    <div style="font-size:36px;margin-bottom:12px">👋</div>
+    <div class="modal-title" style="text-align:center">Sign out of EduGrant?</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:20px">Your data is saved and will be here when you return.</p>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-outline" style="flex:1" onclick="document.getElementById('logout-modal').classList.remove('open')">Cancel</button>
+      <a href="/logout" class="btn btn-red" style="flex:1;justify-content:center">Yes, Sign Out</a>
+    </div>
+  </div>
+</div>
+
+<script>
+function showToast(msg, duration=2800){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), duration);
+}
+function confirmLogout(){
+  document.getElementById('logout-modal').classList.add('open');
+}
+async function toggleSave(schId, btn){
+  const res = await fetch('/api/toggle-save',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({scholarship_id:schId})
+  });
+  const data = await res.json();
+  if(data.action==='saved'){
+    btn.classList.add('saved'); btn.textContent='♥';
+    showToast('Scholarship saved!');
+  } else {
+    btn.classList.remove('saved'); btn.textContent='♡';
+    showToast('Removed from saved.');
+  }
+}
+async function removeApp(schId, rowId){
+  const row = document.getElementById(rowId);
+  let confirm = row.nextElementSibling;
+  if(confirm && confirm.classList.contains('confirm-row')){
+    confirm.remove(); return;
+  }
+  const tr = document.createElement('tr');
+  tr.className='confirm-row';
+  const sch = row.querySelector('.td-name')?.textContent || 'this scholarship';
+  tr.innerHTML=`<td colspan="7" style="padding:0">
+    <div class="confirm-banner show">
+      <span style="font-size:13px">Remove <strong>${sch.trim()}</strong>?</span>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-red btn-sm" onclick="doRemove(${schId},'${rowId}',this.closest('tr'))">Yes, Remove</button>
+        <button class="btn btn-outline btn-sm" onclick="this.closest('tr').remove()">Cancel</button>
+      </div>
+    </div></td>`;
+  row.insertAdjacentElement('afterend',tr);
+}
+async function doRemove(schId, rowId, confirmRow){
+  await fetch('/api/remove-application',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({scholarship_id:schId})
+  });
+  document.getElementById(rowId)?.remove();
+  confirmRow?.remove();
+  showToast('Application removed.');
+  // update stats
+  const badge = document.getElementById('apps-count');
+  if(badge) badge.textContent = Math.max(0, parseInt(badge.textContent)-1);
+}
+async function updateStatus(schId, sel){
+  await fetch('/api/update-status',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({scholarship_id:schId, status:sel.value})
+  });
+  showToast('Status updated!');
+}
+</script>
+
+<!-- ── FLOATING AI ADVISOR BUTTON + CHAT POPUP ── -->
+<style>
+.fab-btn{
+  position:fixed;bottom:24px;right:24px;z-index:999;
+  width:52px;height:52px;border-radius:50%;border:none;cursor:pointer;
+  background:linear-gradient(135deg,#7c5cfc,#4f8ef7);
+  box-shadow:0 4px 20px rgba(124,92,252,.45);
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;transition:all .2s;color:#fff;
+}
+.fab-btn:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(124,92,252,.55);}
+.fab-btn.open{background:linear-gradient(135deg,#f75050,#f87171);}
+
+.chat-popup{
+  position:fixed;bottom:86px;right:24px;z-index:998;
+  width:340px;background:var(--surface);border:1px solid var(--border2);
+  border-radius:18px;box-shadow:0 8px 40px rgba(0,0,0,.35);
+  display:none;flex-direction:column;overflow:hidden;
+  animation:popIn .2s ease;
+}
+.chat-popup.open{display:flex;}
+@keyframes popIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+
+.cp-header{
+  padding:14px 16px;
+  background:linear-gradient(135deg,#7c5cfc,#4f8ef7);
+  display:flex;align-items:center;gap:10px;
+}
+.cp-avatar{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.2);
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.cp-title{font-family:"Syne",sans-serif;font-size:13px;font-weight:700;color:#fff;}
+.cp-sub{font-size:10px;color:rgba(255,255,255,.75);display:flex;align-items:center;gap:4px;}
+.cp-dot{width:6px;height:6px;border-radius:50%;background:#22d3a5;}
+.cp-close{margin-left:auto;background:none;border:none;color:rgba(255,255,255,.8);
+  cursor:pointer;font-size:18px;line-height:1;padding:2px;}
+
+.cp-msgs{height:260px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;}
+.cp-msgs::-webkit-scrollbar{width:4px;}
+.cp-msgs::-webkit-scrollbar-track{background:transparent;}
+.cp-msgs::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+.cp-msg{max-width:88%;padding:9px 12px;border-radius:12px;font-size:12px;line-height:1.6;}
+.cp-msg.ai{background:var(--surface2);color:var(--text);border-bottom-left-radius:3px;align-self:flex-start;}
+.cp-msg.user{background:linear-gradient(135deg,#7c5cfc,#4f8ef7);color:#fff;
+  border-bottom-right-radius:3px;align-self:flex-end;}
+.cp-msg strong{font-weight:600;}
+.cp-msg a{color:var(--accent);text-decoration:underline;}
+
+.cp-typing{align-self:flex-start;background:var(--surface2);padding:9px 14px;
+  border-radius:12px;border-bottom-left-radius:3px;display:none;}
+.cp-typing span{display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--text3);margin:0 2px;animation:bounce .9s infinite;}
+.cp-typing span:nth-child(2){animation-delay:.15s;}
+.cp-typing span:nth-child(3){animation-delay:.3s;}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+.cp-suggestions{display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 8px;}
+.cp-sugg{font-size:10px;padding:4px 10px;border-radius:20px;border:1px solid var(--border2);
+  background:var(--surface2);color:var(--text2);cursor:pointer;transition:all .15s;}
+.cp-sugg:hover{border-color:var(--accent);color:var(--accent);}
+
+.cp-input-row{padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:8px;}
+.cp-input{flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;
+  padding:8px 12px;font-size:12px;color:var(--text);font-family:"DM Sans",sans-serif;outline:none;}
+.cp-input:focus{border-color:var(--accent);}
+.cp-send{width:34px;height:34px;border-radius:8px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,#7c5cfc,#4f8ef7);color:#fff;font-size:14px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;}
+.cp-send:hover{opacity:.85;}
+</style>
+
+<!-- Floating Button -->
+<button class="fab-btn" id="fab-btn" onclick="toggleChat()" title="AI Advisor">🤖</button>
+
+<!-- Chat Popup -->
+<div class="chat-popup" id="chat-popup">
+  <div class="cp-header">
+    <div class="cp-avatar">🤖</div>
+    <div>
+      <div class="cp-title">EduGrant AI Advisor</div>
+      <div class="cp-sub"><span class="cp-dot"></span> Online — powered by Claude AI</div>
+    </div>
+    <button class="cp-close" onclick="toggleChat()">✕</button>
+  </div>
+
+  <div class="cp-msgs" id="cp-msgs">
+    <div class="cp-msg ai">👋 Hi! I'm your EduGrant AI Advisor. Ask me about scholarships, documents, deadlines, or how to apply!</div>
+  </div>
+  <div class="cp-typing" id="cp-typing"><span></span><span></span><span></span></div>
+
+  <div class="cp-suggestions" id="cp-suggestions">
+    <span class="cp-sugg" onclick="cpSend(this.textContent)">How to apply on NSP?</span>
+    <span class="cp-sugg" onclick="cpSend(this.textContent)">Documents needed?</span>
+    <span class="cp-sugg" onclick="cpSend(this.textContent)">Key deadlines?</span>
+    <span class="cp-sugg" onclick="cpSend(this.textContent)">Improve my score</span>
+  </div>
+
+  <div class="cp-input-row">
+    <input class="cp-input" id="cp-input" placeholder="Ask anything about scholarships…"
+      onkeydown="if(event.key==='Enter')cpSend()">
+    <button class="cp-send" onclick="cpSend()">➤</button>
+  </div>
+</div>
+
+<script>
+let cpHistory = [];
+let chatOpen = false;
+
+function toggleChat(){
+  chatOpen = !chatOpen;
+  document.getElementById('chat-popup').classList.toggle('open', chatOpen);
+  const fab = document.getElementById('fab-btn');
+  fab.textContent = chatOpen ? '✕' : '🤖';
+  fab.classList.toggle('open', chatOpen);
+  if(chatOpen) document.getElementById('cp-input').focus();
+}
+
+function cpSend(text){
+  const input = document.getElementById('cp-input');
+  const msg = text || input.value.trim();
+  if(!msg) return;
+  input.value = '';
+
+  // Hide suggestions after first message
+  document.getElementById('cp-suggestions').style.display = 'none';
+
+  // Append user message
+  cpAppend(msg, 'user');
+  cpHistory.push({role:'user', content: msg});
+
+  // Show typing
+  const typing = document.getElementById('cp-typing');
+  typing.style.display = 'block';
+  cpScroll();
+
+  // Call advisor API
+  fetch('/api/advisor-chat', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({messages: cpHistory})
+  })
+  .then(r => r.json())
+  .then(data => {
+    typing.style.display = 'none';
+    const reply = data.reply || 'Sorry, I could not get a response.';
+    cpAppend(reply, 'ai');
+    cpHistory.push({role:'assistant', content: reply});
+  })
+  .catch(() => {
+    typing.style.display = 'none';
+    cpAppend('Connection error. Please try again.', 'ai');
+  });
+}
+
+function cpAppend(text, role){
+  const msgs = document.getElementById('cp-msgs');
+  const div = document.createElement('div');
+  div.className = 'cp-msg ' + role;
+  // Convert **bold** markdown
+  div.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  msgs.appendChild(div);
+  cpScroll();
+}
+
+function cpScroll(){
+  const msgs = document.getElementById('cp-msgs');
+  setTimeout(() => msgs.scrollTop = msgs.scrollHeight, 50);
+}
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>
